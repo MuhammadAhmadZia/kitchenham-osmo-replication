@@ -1,5 +1,9 @@
 # Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing: Replication Package
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24635274.svg)](https://doi.org/10.5281/zenodo.24635274)
+
+Archived on Zenodo: [10.5281/zenodo.24635274](https://doi.org/10.5281/zenodo.24635274)
+
 This repository reproduces every table and figure of the paper below. The study asks whether machine learning (ML), trained only on projects already finished when a new project starts, can beat an outsourcing vendor's own first effort estimate or flag its overruns, and whether the vendor's own past errors can put a calibrated range (a buffer) around that estimate.
 
 ## The Paper
