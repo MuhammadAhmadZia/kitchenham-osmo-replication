@@ -1,0 +1,17 @@
+{
+  "title": "Replication package: Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing",
+  "upload_type": "software",
+  "description": "Code, Google Colab notebook, per-project predictions, result tables and figures that reproduce every table and figure of the paper \"Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing\". The study compares machine learning with an outsourcing vendor's own first effort estimate on the Kitchenham (2002) dataset under time-ordered evaluation, and builds split-conformal ranges around the vendor's estimate. Repository maintained by Muhammad Ahmad Zia (https://ahmadzia.com), who is not an author of the paper.",
+  "creators": [
+    {"name": "Ikram, Atif", "affiliation": "The University of Lahore; Universiti Malaysia Terengganu"},
+    {"name": "Jalil, Masita", "affiliation": "Universiti Malaysia Terengganu"},
+    {"name": "Khan, Ahmad Salman", "affiliation": "University of Lahore"},
+    {"name": "Hassan, Muhammad", "affiliation": "Universiti Teknologi Malaysia"},
+    {"name": "Al Khateeb, Asef Mohammad Ali", "affiliation": "Jerash University"}
+  ],
+  "contributors": [
+    {"name": "Zia, Muhammad Ahmad", "affiliation": "The University of Lahore", "orcid": "0000-0002-3208-6246", "type": "DataManager"}
+  ],
+  "license": "MIT",
+  "keywords": ["software effort estimation", "offshore software maintenance outsourcing", "expert estimation", "time-ordered evaluation", "conformal prediction", "machine learning", "replication package"]
+}
