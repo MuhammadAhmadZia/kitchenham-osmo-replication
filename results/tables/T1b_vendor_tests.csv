@@ -1,0 +1,4 @@
+test,statistic,p_value
+"Kruskal-Wallis |log ratio| by type (D,P,Other)",0.4467318155745293,0.7998221345970506
+"Kruskal-Wallis |log ratio| by method (EO,A,Other)",2.97511046371639,0.2259243134908613
+Spearman |log ratio| vs start date,0.07290550230292142,0.38350267594978155

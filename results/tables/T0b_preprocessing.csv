@@ -1,0 +1,11 @@
+attribute,missing,invalid_values,transformation_or_encoding,statistics_fitted_on
+Client.code,0,none,"flag: client 2 = 1, else 0",none (fixed rule)
+Project.type,10,none,"flags: D, P; other codes and missing = both 0 (Other)",none (fixed rule)
+Actual.start.date,0,none,orders projects; defines training sets,none
+Actual.duration,0,0 non-positive,end date = start + duration; used only for past projects,none
+Actual.effort,0,0 non-positive,target; natural log for learners,none
+Adjusted.function.points,0,0 non-positive,natural log,none
+Estimated.completion.date,3,1 on or before start date (clipped to 1 day),"log(estimated completion - start, min 1 day); missing filled with median of training projects",median of the training projects of each prediction
+First.estimate,0,0 non-positive,natural log in set H; baseline and range center,none
+First.estimate.method,0,none,"flag: EO = 1, else 0",none (fixed rule)
+"Standardization (Huber, kNN, logistic regression)",0,none,"zero mean, unit variance inside a scikit-learn pipeline",training projects of each prediction
