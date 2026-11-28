@@ -1,0 +1,23 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v185-x86_64-with-glibc2.39",
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "matplotlib": "3.11.2",
+  "joblib": "1.6.0",
+  "lightgbm": "4.7.0",
+  "seed": 42,
+  "repeat_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "min_training_projects": 20,
+  "data_sha256": "0832342b248418cca324cebe77d86d2f90ae223c1119af9360783bdbad0b2ac0",
+  "data_sha256_published": "0832342b248418cca324cebe77d86d2f90ae223c1119af9360783bdbad0b2ac0",
+  "data_url": "https://raw.githubusercontent.com/Derek-Jones/Software-estimation-datasets/e3fbd4faa2a5aec94b06535369664c3ebbcbac39/kitchenham.arff"
+}
