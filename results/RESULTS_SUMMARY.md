@@ -1,4 +1,4 @@
-# Results Summary: Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects
+# Results Summary: Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing
 
 Data: Kitchenham et al. (2002) CSC dataset, 145 projects, SHA-256 `0832342b248418cca324cebe77d86d2f90ae223c1119af9360783bdbad0b2ac0`. Seed 42; repeats use seeds 42, 43, 44, 45, 46. Library versions are in `environment.json`.
 
