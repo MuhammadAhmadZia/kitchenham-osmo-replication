@@ -1,4 +1,4 @@
-# Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects: Replication Package
+# Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing: Replication Package
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24635273.svg)](https://doi.org/10.5281/zenodo.24635273)
 
@@ -8,7 +8,7 @@ This repository reproduces every table and figure of the paper below. The study 
 
 ## The Paper
 
-**Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects**
+**Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing**
 
 Authors: Atif Ikram<sup>1,2</sup>, Masita Jalil<sup>2,*</sup>, Ahmad Salman Khan<sup>3</sup>, Muhammad Hassan<sup>4,5</sup> and Asef Mohammad Ali Al Khateeb<sup>6</sup>
 
@@ -21,7 +21,7 @@ Authors: Atif Ikram<sup>1,2</sup>, Masita Jalil<sup>2,*</sup>, Ahmad Salman Khan
 
 \* Corresponding author: Masita Jalil (masita@umt.edu.my)
 
-Status: manuscript under review (revised after the first round of reviews). The full reference will be added here once the paper is published. Version 1.1.0 of this package matches the revised manuscript; see Version History.
+Status: manuscript under review (revised after the first round of reviews). The full reference will be added here once the paper is published. Version 1.1.1 of this package matches the revised manuscript; see Version History.
 
 ## Maintainer
 
@@ -120,7 +120,8 @@ Measured run times on a 2-core machine: Step 1 and Step 2 under 1 s each, Step 3
 
 ## Version History
 
-- **v1.1.0** (revision after the first round of reviews). New Step 7 (`src/revision.py`) with tables T6b and T9 to T13; leakage audit extended from 36 to 76 outputs per project; overrun results report average precision and a historical base-rate predictor; Figure F1 now plots log(first estimate / actual effort), so values above zero are overestimates; Figure F3 adds the hybrid random forest range; Fig. 1 and Fig. 2 updated; paper title changed to "Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects". All results of v1.0.0 are reproduced unchanged.
+- **v1.1.1** Keeps the paper's original title, which the journal does not allow to change during revision; the paper's text now describes the data as a historical software outsourcing case. No code or result changes.
+- **v1.1.0** (revision after the first round of reviews). New Step 7 (`src/revision.py`) with tables T6b and T9 to T13; leakage audit extended from 36 to 76 outputs per project; overrun results report average precision and a historical base-rate predictor; Figure F1 now plots log(first estimate / actual effort), so values above zero are overestimates; Figure F3 adds the hybrid random forest range; Fig. 1 and Fig. 2 updated. All results of v1.0.0 are reproduced unchanged.
 - **v1.0.0** First release, with the submitted manuscript.
 
 ## License
