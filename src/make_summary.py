@@ -31,7 +31,7 @@ def write_summary(out, path):
     env = json.load(open(os.path.join(out, "environment.json")))
     L = []
     a = L.append
-    a("# Results Summary: Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects\n")
+    a("# Results Summary: Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing\n")
     a(f"Data: Kitchenham et al. (2002) CSC dataset, {T0['rows']} projects, SHA-256 `{env['data_sha256']}`. "
       f"Seed {env['seed']}; repeats use seeds {', '.join(map(str, env['repeat_seeds']))}. "
       f"Library versions are in `environment.json`.\n")
