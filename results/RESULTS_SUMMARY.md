@@ -1,4 +1,4 @@
-# Results Summary: Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing
+# Results Summary: Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects
 
 Data: Kitchenham et al. (2002) CSC dataset, 145 projects, SHA-256 `0832342b248418cca324cebe77d86d2f90ae223c1119af9360783bdbad0b2ac0`. Seed 42; repeats use seeds 42, 43, 44, 45, 46. Library versions are in `environment.json`.
 
@@ -113,11 +113,69 @@ Sensitivity checks (MdMRE; Wilcoxon p vs vendor, unadjusted):
 | excluding largest project (n 108) | 0.178 | 0.188 (p 0.25) | 0.326 (p 1.2e-08) | 0.192 (p 0.75) | 0.197 (p 0.24) |
 | client 2 only (n 81) | 0.203 | 0.196 (p 0.91) | 0.285 (p 8.9e-05) | 0.173 (p 0.73) | 0.179 (p 0.92) |
 
-**Answer.** No model beats the vendor: the best size-based model (RF [S+D], MdMRE 0.325) is significantly worse than the vendor (0.178), and the best hybrid (Huber [H], 0.187) shows no detectable difference (Holm p 0.82; MdMRE difference CI -0.064 to +0.056). Random CV flatters the linear hybrids enough to fake a win (OLS hybrid 0.164 vs vendor 0.167), which disappears under time-ordered evaluation (0.212).
+**Answer.** No model beats the vendor: the best size-based model (RF [S+D], MdMRE 0.325) is significantly worse than the vendor (0.178), and the best hybrid (Huber [H], 0.187) shows no detectable difference (Holm p 0.82; MdMRE difference CI -0.064 to +0.056). No detectable difference is not equivalence: see the margin check below.
+ On all 145 projects random CV gives the OLS hybrid 0.164 against the vendor's 0.167, but scored on the same 108 test projects it gives 0.180 against 0.178, so the apparent win came mostly from the different set of projects scored. Time-ordered, the OLS hybrid reaches 0.212.
+
+Random CV and time order on the same 108 test projects (T10). Size-matched: random training sets of the same size as the time-ordered ones, drawn from past and future projects (mean of 5 repeats, SD in brackets).
+
+| Model [set] | Random CV, all 145 | Random CV, same 108 | Size-matched random, 108 | Time-ordered, 108 |
+|---|---|---|---|---|
+| Vendor [baseline] | 0.167 | 0.178 |  | 0.178 |
+| OLS [S+D] | 0.386 | 0.378 | 0.396 (0.026) | 0.391 |
+| Huber [S+D] | 0.370 | 0.357 | 0.404 (0.023) | 0.370 |
+| kNN1 [S+D] | 0.501 | 0.482 | 0.513 (0.043) | 0.532 |
+| kNN3 [S+D] | 0.394 | 0.378 | 0.417 (0.036) | 0.462 |
+| kNN5 [S+D] | 0.348 | 0.331 | 0.398 (0.021) | 0.448 |
+| CART [S+D] | 0.411 | 0.390 | 0.419 (0.013) | 0.445 |
+| RF [S+D] | 0.334 | 0.331 | 0.381 (0.024) | 0.325 |
+| LightGBM [S+D] | 0.363 | 0.352 | 0.427 (0.050) | 0.413 |
+| OLS [H] | 0.164 | 0.180 | 0.178 (0.015) | 0.212 |
+| Huber [H] | 0.166 | 0.181 | 0.189 (0.023) | 0.187 |
+| kNN1 [H] | 0.340 | 0.345 | 0.427 (0.030) | 0.407 |
+| kNN3 [H] | 0.269 | 0.264 | 0.298 (0.042) | 0.392 |
+| kNN5 [H] | 0.258 | 0.268 | 0.298 (0.014) | 0.395 |
+| CART [H] | 0.241 | 0.243 | 0.231 (0.011) | 0.214 |
+| RF [H] | 0.202 | 0.196 | 0.196 (0.009) | 0.201 |
+| LightGBM [H] | 0.224 | 0.218 | 0.245 (0.015) | 0.242 |
+
+Robust 90% and 95% intervals for the MdMRE difference against the vendor (T11): independent, moving-block (block 10, in start order) and client-stratified bootstrap. A predictor counts as practically equivalent only if all three 90% intervals lie within plus or minus 0.05.
+
+| Predictor | MdMRE difference | iid 95% | block 95% | client 95% | Within ±0.05 (all 90% CIs) | Clearly worse |
+|---|---|---|---|---|---|---|
+| Vendor bias-corrected | +0.013 | -0.017 to +0.020 | -0.016 to +0.020 | -0.017 to +0.020 | yes | no |
+| OLS [H] | +0.034 | -0.038 to +0.095 | -0.041 to +0.107 | -0.040 to +0.094 | no | no |
+| Huber [H] | +0.009 | -0.062 to +0.056 | -0.058 to +0.061 | -0.060 to +0.055 | no | no |
+| RF [H] | +0.023 | -0.040 to +0.066 | -0.049 to +0.074 | -0.035 to +0.064 | no | no |
+| LightGBM [H] | +0.064 | -0.016 to +0.128 | -0.009 to +0.148 | -0.015 to +0.135 | no | no |
+| RF [S+D] | +0.147 | +0.064 to +0.255 | +0.074 to +0.258 | +0.069 to +0.253 | no | yes |
+| Huber [S+D] | +0.192 | +0.102 to +0.280 | +0.117 to +0.275 | +0.108 to +0.273 | no | yes |
+| Huber [H0] | +0.004 | -0.071 to +0.048 | -0.064 to +0.043 | -0.065 to +0.047 | no | no |
+| RF [H0] | +0.016 | -0.034 to +0.062 | -0.041 to +0.065 | -0.034 to +0.058 | no | no |
+
+Feature sets that leave out the estimated duration (T9; F flags only, S size, E estimate plus flags, H0 S plus estimate). Wilcoxon p against the vendor is unadjusted.
+
+| Set | Model | MdMRE | Pred(25) % | Rank-biserial | p | MdMRE difference (95% CI) |
+|---|---|---|---|---|---|---|
+| F (flags only) | OLS | 0.669 | 18.5 | +0.809 | 2.92e-13 | +0.491 (+0.314 to +0.565) |
+| F (flags only) | Huber | 0.693 | 16.7 | +0.839 | 3.71e-14 | +0.515 (+0.355 to +0.582) |
+| F (flags only) | RF | 0.563 | 23.1 | +0.772 | 3.31e-12 | +0.385 (+0.251 to +0.524) |
+| F (flags only) | LightGBM | 0.587 | 19.4 | +0.796 | 7.04e-13 | +0.410 (+0.248 to +0.531) |
+| S (size, no duration) | OLS | 0.411 | 31.5 | +0.619 | 2.3e-08 | +0.234 (+0.143 to +0.300) |
+| S (size, no duration) | Huber | 0.374 | 34.3 | +0.591 | 9.97e-08 | +0.196 (+0.105 to +0.268) |
+| S (size, no duration) | RF | 0.376 | 31.5 | +0.619 | 2.34e-08 | +0.198 (+0.083 to +0.296) |
+| S (size, no duration) | LightGBM | 0.401 | 30.6 | +0.635 | 1.01e-08 | +0.223 (+0.136 to +0.311) |
+| E (estimate + flags) | OLS | 0.223 | 53.7 | +0.300 | 0.00686 | +0.045 (-0.018 to +0.102) |
+| E (estimate + flags) | Huber | 0.204 | 61.1 | +0.147 | 0.184 | +0.026 (-0.047 to +0.067) |
+| E (estimate + flags) | RF | 0.178 | 62.0 | +0.194 | 0.0801 | -0.000 (-0.060 to +0.046) |
+| E (estimate + flags) | LightGBM | 0.228 | 51.9 | +0.374 | 0.000731 | +0.050 (-0.019 to +0.126) |
+| H0 (hybrid, no duration) | OLS | 0.219 | 54.6 | +0.163 | 0.141 | +0.041 (-0.042 to +0.103) |
+| H0 (hybrid, no duration) | Huber | 0.182 | 68.5 | -0.061 | 0.581 | +0.004 (-0.068 to +0.047) |
+| H0 (hybrid, no duration) | RF | 0.194 | 63.9 | +0.224 | 0.0434 | +0.016 (-0.036 to +0.062) |
+| H0 (hybrid, no duration) | LightGBM | 0.252 | 50.0 | +0.268 | 0.0155 | +0.074 (-0.029 to +0.146) |
 
 ## RQ3. Overrun Warning
 
-| Threshold | Base rate all / test | Model | AUC (95% CI) | PR-AUC | Brier | Brier skill vs base rate |
+| Threshold | Base rate all / test | Model | AUC (95% CI) | Average precision | Brier | Brier skill vs base rate |
 |---|---|---|---|---|---|---|
 | >1.10x first estimate | 22.8% / 23.1% (25) | Base rate | 0.378 (0.252 to 0.500) | 0.192 | 0.186 | +0.000 |
 | >1.10x first estimate | 22.8% / 23.1% (25) | LogReg L2 | 0.669 (0.525 to 0.802) | 0.431 | 0.175 | +0.059 |
@@ -130,6 +188,14 @@ Sensitivity checks (MdMRE; Wilcoxon p vs vendor, unadjusted):
 | >1.50x first estimate | 6.9% / 6.5% (7) | RF | 0.663 (0.406 to 0.861) | 0.135 | 0.060 | +0.034 |
 
 **Answer.** No useful discrimination of overruns above 25% was found at project start in this sample: AUC 0.57 (95% CI 0.37 to 0.75) for logistic regression and 0.54 for RF, both CIs include 0.5. Only small overruns (above 10%) show a weak, uncorrected signal (logistic AUC 0.67, CI 0.52 to 0.80).
+
+Average precision against its no-skill value (the share of overruns) and the historical base-rate predictor (T6b):
+
+| Threshold | Positives | No-skill AP | Base-rate AP | Base-rate AUC | LogReg AP | RF AP |
+|---|---|---|---|---|---|---|
+| >1.10x first estimate | 25 | 0.231 | 0.192 | 0.378 | 0.431 | 0.319 |
+| >1.25x first estimate | 14 | 0.130 | 0.095 | 0.297 | 0.258 | 0.221 |
+| >1.50x first estimate | 7 | 0.065 | 0.054 | 0.335 | 0.259 | 0.135 |
 
 ## RQ4. Calibrated Buffers (Time-Ordered Prediction Ranges)
 
@@ -161,12 +227,35 @@ Coverage by type at the 80% level:
 
 **Answer.** Yes: split-conformal ranges around the original vendor estimate cover 79.6% at the 80% level and 91.7% at 90%, with median width ratios 2.20 and 3.21, about 2.3 and 3.1 times narrower than RF ranges (5.10, 10.00) at similar coverage. Coverage is lower for type D (72.7%, CI 55.8 to 84.9) and calibrating within type does not fix it (66.7%).
 
+Misses below and above each range, and widths (T12):
+
+| Method | Level | Covered of n | Missed below | Missed above | Median width ratio | Median width (hours) |
+|---|---|---|---|---|---|---|
+| Vendor estimate, split conformal | 80% | 86 of 108 (79.6%) | 15 | 7 | 2.20 | 1,532 |
+| Vendor estimate, Mondrian by type | 80% | 86 of 108 (79.6%) | 14 | 8 | 2.33 | 1,683 |
+| Vendor estimate, bias-adjusted split | 80% | 89 of 108 (82.4%) | 13 | 6 | 2.30 | 1,607 |
+| Vendor estimate, in-sample median (historical residual) | 80% | 85 of 108 (78.7%) | 15 | 8 | 2.14 | 1,460 |
+| RF size-based, jackknife+-after-bootstrap | 80% | 87 of 108 (80.6%) | 10 | 11 | 5.10 | 2,989 |
+| RF hybrid, jackknife+-after-bootstrap | 80% | 94 of 108 (87.0%) | 11 | 3 | 2.43 | 1,663 |
+| Vendor estimate, split conformal | 90% | 99 of 108 (91.7%) | 6 | 3 | 3.21 | 2,350 |
+| Vendor estimate, Mondrian by type | 90% | 99 of 108 (91.7%) | 5 | 4 | 3.80 | 2,811 |
+| Vendor estimate, bias-adjusted split | 90% | 98 of 108 (90.7%) | 7 | 3 | 3.52 | 2,309 |
+| Vendor estimate, in-sample median (historical residual) | 90% | 98 of 108 (90.7%) | 7 | 3 | 2.98 | 2,213 |
+| RF size-based, jackknife+-after-bootstrap | 90% | 98 of 108 (90.7%) | 8 | 2 | 10.00 | 4,451 |
+| RF hybrid, jackknife+-after-bootstrap | 90% | 104 of 108 (96.3%) | 3 | 1 | 3.51 | 2,529 |
+| RF hybrid without duration (H0), jackknife+-after-bootstrap | 80% | 93 of 108 (86.1%) | 11 | 4 | 2.34 | 1,526 |
+| RF hybrid without duration (H0), jackknife+-after-bootstrap | 90% | 103 of 108 (95.4%) | 3 | 2 | 3.42 | 2,402 |
+| RF size-based without duration (S), jackknife+-after-bootstrap | 80% | 89 of 108 (82.4%) | 8 | 11 | 5.37 | 3,170 |
+| RF size-based without duration (S), jackknife+-after-bootstrap | 90% | 97 of 108 (89.8%) | 5 | 6 | 11.70 | 4,757 |
+
+Ranges built on the estimate, whether centered on it or from the hybrid random forest, are about half as wide in hours as size-based ranges. The hybrid range over-covers and has fewer misses above; the vendor-centered range is narrower in hours and closer to the nominal level.
+
 ## Leakage Audit
 
-For 108 test projects, every attribute unknown at the project's start (its own effort and duration, and all attributes of unfinished projects) was corrupted and 36 outputs were recomputed. 3888 of 3888 were identical; the deliberately leaky control changed in 108 of 108 cases.
+For 108 test projects, every attribute unknown at the project's start (its own effort and duration, and all attributes of unfinished projects) was corrupted and 76 outputs were recomputed. 8208 of 8208 were identical; the deliberately leaky control changed in 108 of 108 cases.
 
 ## Files
 
-- Tables: T0 data summary; T0b preprocessing; T1 and T1b vendor accuracy and tests (RQ1); T2, T2b, T2c, T3 time-ordered comparison, seed spread, hyperparameter sensitivity and tests (RQ2); T4 random CV versus time-ordered (RQ2); T5 sensitivity (RQ2); T6 overrun warning (RQ3); T7 and T7b prediction ranges (RQ4); T8 leakage audit.
-- Per-project predictions: `preds/chrono_predictions.csv`, `preds/conformal_intervals.csv`.
+- Tables: T0 data summary; T0b preprocessing; T1 and T1b vendor accuracy and tests (RQ1); T2, T2b, T2c, T3 time-ordered comparison, seed spread, hyperparameter sensitivity and tests (RQ2); T4 random CV versus time-ordered (RQ2); T5 sensitivity (RQ2); T6 overrun warning (RQ3); T7 and T7b prediction ranges (RQ4); T8 leakage audit; T6b overrun average precision and base rate (RQ3); T9 feature sets without estimated duration; T10 random CV on the same 108 projects; T11 robust bootstrap intervals and margin check; T12 range misses below and above (RQ4); T13 coverage by type and year.
+- Per-project predictions: `preds/chrono_predictions.csv`, `preds/conformal_intervals.csv`, `preds/availability_predictions.csv`, `preds/ranges_new_sets.csv`.
 - Figures: F1 vendor error by year and type; F2 absolute log error box plot; F3 conformal ranges; Fig1 study overview; Fig2 methodology.
