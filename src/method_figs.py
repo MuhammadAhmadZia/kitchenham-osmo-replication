@@ -122,21 +122,23 @@ def bullets(cv, x, y, items, cid, width, fs=6.8, gap=0.06, dot=TEAL):
 
 def _numbers(tables):
     T2 = pd.read_csv(os.path.join(tables, "T2_chronological.csv")).set_index("model")
-    T4 = pd.read_csv(os.path.join(tables, "T4_randomcv_vs_chrono.csv"))
+    T10 = pd.read_csv(os.path.join(tables, "T10_randomcv_common_cohort.csv"))
     T6 = pd.read_csv(os.path.join(tables, "T6_overrun.csv"))
     T7 = pd.read_csv(os.path.join(tables, "T7_conformal.csv")).set_index(["method", "level"])
     V, R = "Vendor estimate, split conformal", "RF size-based, jackknife+-after-bootstrap"
+    RH = "RF hybrid, jackknife+-after-bootstrap"
     size = T2[T2.feature_set == "S+D"].MdMRE; hyb = T2[T2.feature_set == "H"].MdMRE
     o = T6[(T6.threshold.str.startswith(">1.25")) & (T6.model == "LogReg L2")].iloc[0]
-    olsh = T4[(T4.model == "OLS") & (T4.feature_set == "H")].iloc[0]
+    olsh = T10[(T10.model == "OLS") & (T10.feature_set == "H")].iloc[0]
     return {"vendor": T2.loc["Vendor", "MdMRE"], "vendor_p25": T2.loc["Vendor", "Pred25"],
             "size_best": size.min(), "size_name": size.idxmin().split(" [")[0],
             "hyb_best": hyb.min(), "hyb_name": hyb.idxmin().split(" [")[0],
-            "cv_olsh": olsh.randomCV_MdMRE_mean, "chrono_olsh": olsh.chrono_MdMRE,
-            "vendor_all": T4[T4.model == "Vendor"].randomCV_MdMRE_mean.iloc[0],
+            "cv_olsh": olsh.randomCV_on108, "chrono_olsh": olsh.time_ordered_on108,
+            "vendor_108": T10[T10.model == "Vendor"].randomCV_on108.iloc[0],
             "auc": o.AUC, "auc_lo": o.AUC_lo, "auc_hi": o.AUC_hi,
             "v_cov": T7.loc[(V, 80), "coverage"], "v_w": T7.loc[(V, 80), "median_width_ratio"],
             "r_cov": T7.loc[(R, 80), "coverage"], "r_w": T7.loc[(R, 80), "median_width_ratio"],
+            "h_cov": T7.loc[(RH, 80), "coverage"], "h_w": T7.loc[(RH, 80), "median_width_ratio"],
             "v_cov90": T7.loc[(V, 90), "coverage"], "v_w90": T7.loc[(V, 90), "median_width_ratio"]}
 
 
@@ -151,7 +153,7 @@ def fig1(tables, path):
     # ---- Problem
     x, w = cols[0]; c = cv.card(x, bot, w, ch, "Problem", NAVY, "handshake")
     yc = top - 0.68; xl, xr = x + 0.5, x + w - 0.55
-    for xx, ic, lab in [(xl, "building", "Client"), (xr, "laptop-code", "Offshore vendor")]:
+    for xx, ic, lab in [(xl, "building", "Client"), (xr, "laptop-code", "Vendor")]:
         cv.ax.add_patch(Circle((xx, yc), 0.21, fc=NAVY, ec="none"))
         cv.icon(xx, yc, ic, size=10, card=c)
         cv.text(xx, yc - 0.27, lab, card=c, ha="center", va="top", fontsize=6.8, fontweight="bold")
@@ -160,7 +162,7 @@ def fig1(tables, path):
     cv.text((xl + xr) / 2, yc + 0.11, "first estimate", card=c, ha="center", va="bottom", fontsize=6.3, color=AMBER, fontweight="bold")
     cv.text((xl + xr) / 2, yc - 0.11, "budget, SLA", card=c, ha="center", va="top", fontsize=6.3, color=MUTED)
     y = yc - 0.55
-    cv.text(x + 0.12, y, wrap("In offshore maintenance outsourcing the vendor estimates each project's effort before "
+    cv.text(x + 0.12, y, wrap("In software outsourcing the vendor estimates each project's effort before "
                               "it starts. The client sets budget, staffing and SLA buffers around that number.", 42),
             card=c, va="top", fontsize=6.8, linespacing=1.25)
     qy0, qh = bot + 0.98, 0.88
@@ -216,13 +218,14 @@ def fig1(tables, path):
           ["Vendor", f"{N['hyb_name']} hybrid", f"{N['size_name']}, size based"],
           [N["vendor"], N["hyb_best"], N["size_best"]], [NAVY, GREEN, RED], "{:.3f}", 0.53,
           [None, "n.s.", None])
-    inset(top - 2.22, 0.42, "80% range width (high / low)",
-          ["Vendor based", "RF based"], [N["v_w"], N["r_w"]], [NAVY, RED], "{:.2f}x", 7.0)
-    cv.text(x + 0.12, top - 2.28, f"Coverage: vendor {N['v_cov']:.1f}%, RF {N['r_cov']:.1f}%", card=c,
-            va="top", fontsize=6.3, color=MUTED)
+    inset(top - 2.3, 0.5, "80% range width (high / low)",
+          ["Vendor based", "RF hybrid", "RF size based"], [N["v_w"], N["h_w"], N["r_w"]], [NAVY, GREEN, RED],
+          "{:.2f}x", 7.0)
+    cv.text(x + 0.12, top - 2.36, f"Coverage, same order: {N['v_cov']:.1f}%, {N['h_cov']:.1f}%, {N['r_cov']:.1f}%",
+            card=c, va="top", fontsize=6.3, color=MUTED)
     y = bot + 1.33
     y = bullets(cv, x + 0.1, y, [
-        f"Random CV makes OLS hybrid look better than the vendor ({N['cv_olsh']:.3f} vs {N['vendor_all']:.3f}); "
+        f"Same 108 projects: random CV gives the OLS hybrid {N['cv_olsh']:.3f} (vendor {N['vendor_108']:.3f}); "
         f"time-ordered it is {N['chrono_olsh']:.3f}",
         f"Overrun above 25%: AUC {N['auc']:.2f} (95% CI {N['auc_lo']:.2f} to {N['auc_hi']:.2f}), no useful discrimination"],
         c, w - 0.2, fs=6.5, dot=AMBER)
@@ -278,12 +281,14 @@ def fig2(path):
     c = cv.card(3.75, r2y, 3.2, r2h, "Feature sets (known at start)", BLUE, "layer-group")
     chips = [("S", "log size (adjusted FP), type, client 2, method EO"),
              ("S+D", "S plus log estimated duration"),
-             ("H", "hybrid: S+D plus log vendor first estimate")]
+             ("H", "hybrid: S+D plus log vendor first estimate"),
+             ("F,E,H0", "checks without estimated duration")]
     for k, (tag, body) in enumerate(chips):
-        yy = r2y + r2h - 0.47 - k * 0.24
-        cv.ax.add_patch(FancyBboxPatch((3.85, yy - 0.085), 0.42, 0.17, boxstyle="round,pad=0,rounding_size=0.04",
-                                       fc=GREEN if tag == "H" else BLUE, ec="none"))
-        cv.text(4.06, yy, tag, card=c, ha="center", va="center", fontsize=6.6, color="white", fontweight="bold")
+        yy = r2y + r2h - 0.45 - k * 0.205
+        cv.ax.add_patch(FancyBboxPatch((3.85, yy - 0.08), 0.42, 0.16, boxstyle="round,pad=0,rounding_size=0.04",
+                                       fc=GREEN if tag == "H" else SLATE if "," in tag else BLUE, ec="none"))
+        cv.text(4.06, yy, tag, card=c, ha="center", va="center", fontsize=6.6 if "," not in tag else 5.4,
+                color="white", fontweight="bold")
         cv.text(4.36, yy, body, card=c, va="center", fontsize=6.6)
     c = cv.card(0.05, r2y, 3.5, r2h, "Models", RED, "robot")
     cv.text(0.15, r2y + r2h - 0.38, "Baselines", card=c, va="top", fontsize=6.8, fontweight="bold", color=RED)
@@ -302,14 +307,14 @@ def fig2(path):
     cv.ax.plot([1.8, 1.8], [r2y - 0.02, bus], color=SLATE, lw=1.3)
     cv.ax.plot([1.175, 5.85], [bus, bus], color=SLATE, lw=1.3)
     evals = [(0.05, 2.25, "Accuracy (RQ1, RQ2)", NAVY, "bullseye",
-              ["MAE, MdAE, MdMRE, Pred(25), SA", "Wilcoxon with Holm, rank-biserial", "5 seeds; random CV vs time-ordered",
-               "Windows, client 2, no outlier"]),
+              ["MAE, MdAE, MdMRE, Pred(25), SA", "Wilcoxon with Holm, rank-biserial", "Block and client bootstrap CIs",
+               "Random CV on the same 108 projects"]),
              (2.4, 2.2, "Overrun warning (RQ3)", AMBER, "triangle-exclamation",
               ["Overrun above 1.10, 1.25, 1.50 x", "L2 logistic regression, RF", "Set H plus productivity gap",
-               "AUC with CI, PR-AUC, Brier"]),
+               "AUC with CI, average precision, Brier"]),
              (4.75, 2.2, "Buffers (RQ4)", GREEN, "arrows-up-down",
-              ["Split conformal around the vendor estimate", "RF jackknife+-after-bootstrap",
-               "Levels 80% and 90%", "Coverage, width, by type and year"])]
+              ["Split conformal around the vendor estimate", "RF jackknife+, size and hybrid",
+               "Levels 80% and 90%", "Misses below/above; hours"])]
     for (ex, ew, ttl, col, ic, items) in evals:
         c = cv.card(ex, r3y, ew, r3h, ttl, col, ic)
         bullets(cv, ex + 0.08, r3y + r3h - 0.4, items, c, ew - 0.12, dot=col, gap=0.045)
@@ -319,7 +324,7 @@ def fig2(path):
     # row 4 outputs
     c = len(cv.cards); cv.cards.append((0.05, 0.05, 6.9, 0.5, 0.0))
     cv.ax.add_patch(FancyBboxPatch((0.05, 0.05), 6.9, 0.5, boxstyle="round,pad=0,rounding_size=0.06", fc=NAVY, ec=NAVY))
-    outs = [("table", "Tables T0 to T8 (CSV)"), ("image", "Figures F1 to F3"), ("shield-halved", "Leakage audit"),
+    outs = [("table", "Tables T0 to T13 (CSV)"), ("image", "Figures F1 to F3"), ("shield-halved", "Leakage audit"),
             ("file-zipper", "Replication package")]
     cv.text(0.17, 0.3, "Outputs", card=c, va="center", fontsize=7.5, color="white", fontweight="bold")
     for k, (ic, lab) in enumerate(outs):

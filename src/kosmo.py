@@ -4,7 +4,7 @@ Reproduces every table and result figure of the study. Each step writes its
 outputs to an output folder and is skipped on a rerun when its outputs exist.
 
 Usage (command line):
-    python src/kosmo.py --data data/kitchenham.arff --out results --steps 1 2 3a 3b 3c 3d 4 5 6
+    python src/kosmo.py --data data/kitchenham.arff --out results --steps 1 2 3a 3b 3c 3d 4 5 7 6
 """
 import argparse
 import hashlib
@@ -707,16 +707,17 @@ def fig_vendor_ratio(df, path):
     for g in ["D", "P", "Other"]:
         m = df.TypeG == g
         x = df.Year[m] + offs[g] + rng.uniform(-0.07, 0.07, m.sum())
-        ax.scatter(x, np.log(df.ratio[m]), s=12, alpha=0.8, color=PAL[g], edgecolor="white", linewidth=0.4,
+        # same sign as Eq. (3) and the bias in Table 3: log(estimate / actual), positive = overestimate
+        ax.scatter(x, -np.log(df.ratio[m]), s=12, alpha=0.8, color=PAL[g], edgecolor="white", linewidth=0.4,
                    label=f"{g} (n = {m.sum()})", zorder=3)
-    med = df.groupby("Year").ratio.apply(lambda r: np.median(np.log(r)))
+    med = df.groupby("Year").ratio.apply(lambda r: np.median(-np.log(r)))
     ax.plot(med.index, med.values, color=PAL["ink"], lw=1.2, marker="D", ms=3.5, label="Yearly median", zorder=4)
     ax.axhline(0, color="#555555", lw=0.8, ls="--", zorder=2)
-    ax.set_xticks(years); ax.set_xlabel("Start year"); ax.set_ylabel("log(actual effort / first estimate)")
+    ax.set_xticks(years); ax.set_xlabel("Start year"); ax.set_ylabel("log(first estimate / actual effort)")
     ax.set_title("Vendor estimate error by year and project type")
     ax.grid(axis="y", color=PAL["grid"], lw=0.5)
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, columnspacing=1.0)
-    ax.text(0.99, 0.03, "above 0: underestimated", transform=ax.transAxes, ha="right", va="bottom",
+    ax.text(0.99, 0.97, "above 0: overestimated", transform=ax.transAxes, ha="right", va="top",
             fontsize=6.5, color="#555555")
     fig.tight_layout(); fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.03); plt.close(fig)
 
@@ -756,29 +757,32 @@ def fig_conformal(C, path):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     _style()
-    M1, M2 = "Vendor estimate, split conformal", "RF size-based, jackknife+-after-bootstrap"
-    sel = C[(C.level == 80) & C.method.isin([M1, M2])]
+    M1, M3, M2 = ("Vendor estimate, split conformal", "RF hybrid, jackknife+-after-bootstrap",
+                  "RF size-based, jackknife+-after-bootstrap")
+    sel = C[(C.level == 80) & C.method.isin([M1, M2, M3])]
     ylo = min(sel.lo.min(), sel.Actual.min()) * 0.7; yhi = max(sel.hi.max(), sel.Actual.max()) * 1.4
-    fig, axes = plt.subplots(2, 1, figsize=(7.0, 4.8), sharex=True, sharey=True)
-    for ax, tag, (meth, col, lab) in zip(axes, "ab", [(M1, PAL["vendor"], "Range around the vendor estimate"),
-                                                  (M2, PAL["rf"], "Range from the size-based random forest")]):
+    fig, axes = plt.subplots(3, 1, figsize=(7.0, 6.6), sharex=True, sharey=True)
+    for ax, tag, (meth, col, lab) in zip(axes, "abc", [(M1, PAL["vendor"], "Range around the vendor estimate"),
+                                                   (M3, "#3a9a7a", "Range from the hybrid random forest (uses the estimate)"),
+                                                   (M2, PAL["rf"], "Range from the size-based random forest")]):
         d = C[(C.method == meth) & (C.level == 80)].reset_index(drop=True); x = np.arange(len(d))
         ax.vlines(x, d.lo, d.hi, color=col, alpha=0.5, lw=2.2)
-        cov = d.covered.values
+        cov = d.covered.values; below = (d.Actual < d.lo).sum(); above = (d.Actual > d.hi).sum()
         ax.scatter(x[cov], d.Actual[cov], s=7, color=PAL["ink"], zorder=3)
         ax.scatter(x[~cov], d.Actual[~cov], s=12, marker="x", color="#d62728", zorder=4, lw=0.9)
         ax.set_yscale("log"); ax.set_ylim(ylo, yhi); ax.grid(axis="y", color=PAL["grid"], lw=0.5)
-        ax.set_title(f"({tag}) {lab}: coverage {cov.mean()*100:.1f}%, median width ratio {d.width_ratio.median():.2f}",
-                     loc="left", fontsize=7.5, color=PAL["ink"])
+        ax.set_title(f"({tag}) {lab}: coverage {cov.mean()*100:.1f}%, {below} below and {above} above, "
+                     f"median width {d.width_hours.median():,.0f} h", loc="left", fontsize=7.5, color=PAL["ink"])
         ax.set_ylabel("Effort (person-hours)")
-    axes[1].set_xlabel("Test projects in start-date order"); axes[1].set_xlim(-1.5, len(d) + 0.5)
-    handles = [Line2D([], [], color=PAL["vendor"], lw=2.2, alpha=0.6, label="80% range, vendor based"),
-               Line2D([], [], color=PAL["rf"], lw=2.2, alpha=0.6, label="80% range, RF based"),
+    axes[-1].set_xlabel("Test projects in start-date order"); axes[-1].set_xlim(-1.5, len(d) + 0.5)
+    handles = [Line2D([], [], color=PAL["vendor"], lw=2.2, alpha=0.6, label="Vendor based"),
+               Line2D([], [], color="#3a9a7a", lw=2.2, alpha=0.6, label="RF hybrid"),
+               Line2D([], [], color=PAL["rf"], lw=2.2, alpha=0.6, label="RF size based"),
                Line2D([], [], color=PAL["ink"], marker="o", ls="none", ms=3, label="Actual inside range"),
                Line2D([], [], color="#d62728", marker="x", ls="none", ms=4, label="Actual outside range")]
-    fig.suptitle("Time-ordered 80% conformal ranges on 108 projects", fontsize=9)
-    fig.legend(handles=handles, frameon=False, ncol=4, loc="lower center", bbox_to_anchor=(0.5, -0.01))
-    fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.03); plt.close(fig)
+    fig.suptitle("Time-ordered 80% prediction ranges on 108 projects", fontsize=9)
+    fig.legend(handles=handles, frameon=False, ncol=5, loc="lower center", bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.03); plt.close(fig)
 
 
 # ----------------------------------------------------------------------------- main
@@ -796,6 +800,9 @@ def run(data_path, out, steps):
         elif s == "4": step4(df, out)
         elif s == "5": step5(df, out)
         elif s == "6": step6(df, data_path, out)
+        elif s == "7":
+            import revision
+            revision.step7(df, out)
         print(f"step {s}: {time.time() - t0:.1f} s", flush=True)
     return df
 
@@ -804,6 +811,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/kitchenham.arff")
     ap.add_argument("--out", default="results")
-    ap.add_argument("--steps", nargs="*", default=["1", "2", "3a", "3b", "3c", "3d", "4", "5", "6"])
+    ap.add_argument("--steps", nargs="*", default=["1", "2", "3a", "3b", "3c", "3d", "4", "5", "7", "6"])
     a = ap.parse_args()
     run(a.data, a.out, a.steps)

@@ -25,10 +25,13 @@ def write_summary(out, path):
     T2c = pd.read_csv(os.path.join(t, "T2c_hyperparameter_sensitivity.csv"))
     T8 = pd.read_csv(os.path.join(t, "T8_leakage_audit.csv"))
     T7b = pd.read_csv(os.path.join(t, "T7b_conformal_by_group.csv"))
+    opt = lambda f: pd.read_csv(os.path.join(t, f)) if os.path.exists(os.path.join(t, f)) else None
+    T6b, T9, T10 = opt("T6b_overrun_average_precision.csv"), opt("T9_availability.csv"), opt("T10_randomcv_common_cohort.csv")
+    T11, T12 = opt("T11_robust_intervals.csv"), opt("T12_range_misses.csv")
     env = json.load(open(os.path.join(out, "environment.json")))
     L = []
     a = L.append
-    a("# Results Summary: Vendor Estimates Versus Machine Learning in Offshore Software Maintenance Outsourcing\n")
+    a("# Results Summary: Vendor Estimates Versus Machine Learning in Historical Software Outsourcing Projects\n")
     a(f"Data: Kitchenham et al. (2002) CSC dataset, {T0['rows']} projects, SHA-256 `{env['data_sha256']}`. "
       f"Seed {env['seed']}; repeats use seeds {', '.join(map(str, env['repeat_seeds']))}. "
       f"Library versions are in `environment.json`.\n")
@@ -100,12 +103,51 @@ def write_summary(out, path):
     a(f"\n**Answer.** No model beats the vendor: the best size-based model ({sd.idxmin()}, MdMRE {f3(sd.min())}) "
       f"is significantly worse than the vendor ({f3(v.MdMRE)}), and the best hybrid ({hy.idxmin()}, {f3(hy.min())}) "
       f"shows no detectable difference (Holm p {T3.loc[hy.idxmin(), 'holm_p']:.2f}; MdMRE difference CI "
-      f"{T3.loc[hy.idxmin(), 'diff_MdMRE_lo']:+.3f} to {T3.loc[hy.idxmin(), 'diff_MdMRE_hi']:+.3f}). Random CV flatters the linear hybrids enough to fake a win (OLS hybrid {f3(olsh.randomCV_MdMRE_mean)} "
-      f"vs vendor {f3(vcv.randomCV_MdMRE_mean)}), which disappears under time-ordered evaluation ({f3(olsh.chrono_MdMRE)}).\n")
+      f"{T3.loc[hy.idxmin(), 'diff_MdMRE_lo']:+.3f} to {T3.loc[hy.idxmin(), 'diff_MdMRE_hi']:+.3f}). No detectable difference "
+      f"is not equivalence: see the margin check below.")
+    if T10 is None:
+        a(f" On all 145 projects random CV gives the OLS hybrid {f3(olsh.randomCV_MdMRE_mean)} against the vendor's "
+          f"{f3(vcv.randomCV_MdMRE_mean)}; time-ordered it is {f3(olsh.chrono_MdMRE)}.\n")
+    else:
+        c = T10.set_index(["model", "feature_set"])
+        o, h, vv = c.loc[("OLS", "H")], c.loc[("Huber", "H")], c.loc[("Vendor", "baseline")]
+        a(f" On all 145 projects random CV gives the OLS hybrid {f3(o.randomCV_all145)} against the vendor's "
+          f"{f3(vv.randomCV_all145)}, but scored on the same 108 test projects it gives {f3(o.randomCV_on108)} against "
+          f"{f3(vv.time_ordered_on108)}, so the apparent win came mostly from the different set of projects scored. "
+          f"Time-ordered, the OLS hybrid reaches {f3(o.time_ordered_on108)}.\n")
+        a("Random CV and time order on the same 108 test projects (T10). Size-matched: random training sets of the "
+          "same size as the time-ordered ones, drawn from past and future projects (mean of 5 repeats, SD in brackets).\n")
+        a("| Model [set] | Random CV, all 145 | Random CV, same 108 | Size-matched random, 108 | Time-ordered, 108 |")
+        a("|---|---|---|---|---|")
+        for (m, fs), r in c.iterrows():
+            sm = "" if pd.isna(r.size_matched_on108) else f"{f3(r.size_matched_on108)} ({r.size_matched_sd:.3f})"
+            a(f"| {m} [{fs}] | {f3(r.randomCV_all145)} | {f3(r.randomCV_on108)} | {sm} | {f3(r.time_ordered_on108)} |")
+        a("")
+    if T11 is not None:
+        d = T11[T11.kind == "MdMRE difference vs vendor"]
+        a("Robust 90% and 95% intervals for the MdMRE difference against the vendor (T11): independent, moving-block "
+          "(block 10, in start order) and client-stratified bootstrap. A predictor counts as practically equivalent "
+          "only if all three 90% intervals lie within plus or minus 0.05.\n")
+        a("| Predictor | MdMRE difference | iid 95% | block 95% | client 95% | Within ±0.05 (all 90% CIs) | Clearly worse |")
+        a("|---|---|---|---|---|---|---|")
+        for _, r in d.iterrows():
+            a(f"| {r['item']} | {r.diff_MdMRE:+.3f} | {r.iid_lo95:+.3f} to {r.iid_hi95:+.3f} | {r.block_lo95:+.3f} to "
+              f"{r.block_hi95:+.3f} | {r.client_lo95:+.3f} to {r.client_hi95:+.3f} | {'yes' if r.within_margin_all_90CIs in (True, 'True') else 'no'} | "
+              f"{'yes' if r.clearly_worse in (True, 'True') else 'no'} |")
+        a("")
+    if T9 is not None:
+        a("Feature sets that leave out the estimated duration (T9; F flags only, S size, E estimate plus flags, "
+          "H0 S plus estimate). Wilcoxon p against the vendor is unadjusted.\n")
+        a("| Set | Model | MdMRE | Pred(25) % | Rank-biserial | p | MdMRE difference (95% CI) |")
+        a("|---|---|---|---|---|---|---|")
+        for _, r in T9[T9.model != "Vendor"].iterrows():
+            a(f"| {r.feature_set} | {r.model} | {f3(r.MdMRE)} | {r.Pred25:.1f} | {r.rank_biserial:+.3f} | "
+              f"{r.wilcoxon_p_unadjusted:.3g} | {r.diff_MdMRE:+.3f} ({r.diff_lo95:+.3f} to {r.diff_hi95:+.3f}) |")
+        a("")
 
     # RQ3
     a("## RQ3. Overrun Warning\n")
-    a("| Threshold | Base rate all / test | Model | AUC (95% CI) | PR-AUC | Brier | Brier skill vs base rate |")
+    a("| Threshold | Base rate all / test | Model | AUC (95% CI) | Average precision | Brier | Brier skill vs base rate |")
     a("|---|---|---|---|---|---|---|")
     for _, r in T6.iterrows():
         a(f"| {r.threshold} | {r.base_rate_all:.1f}% / {r.base_rate_test:.1f}% ({int(r.positives_test)}) | {r.model} | "
@@ -117,6 +159,16 @@ def write_summary(out, path):
       f"{o.loc['RF', 'AUC']:.2f} for RF, both CIs include 0.5. Only small overruns (above 10%) show a weak, uncorrected "
       f"signal (logistic AUC {o10.loc['LogReg L2', 'AUC']:.2f}, CI {o10.loc['LogReg L2', 'AUC_lo']:.2f} to "
       f"{o10.loc['LogReg L2', 'AUC_hi']:.2f}).\n")
+    if T6b is not None:
+        a("Average precision against its no-skill value (the share of overruns) and the historical base-rate predictor (T6b):\n")
+        a("| Threshold | Positives | No-skill AP | Base-rate AP | Base-rate AUC | LogReg AP | RF AP |")
+        a("|---|---|---|---|---|---|---|")
+        for th, d in T6b.groupby("threshold", sort=False):
+            d = d.set_index("model")
+            r = d.iloc[0]
+            a(f"| {th} | {int(r.positives_test)} | {r.AP_no_skill:.3f} | {r.base_rate_AP:.3f} | {r.base_rate_AUC:.3f} | "
+              f"{d.loc['LogReg L2', 'average_precision']:.3f} | {d.loc['RF', 'average_precision']:.3f} |")
+        a("")
 
     # RQ4
     V, R = "Vendor estimate, split conformal", "RF size-based, jackknife+-after-bootstrap"
@@ -144,6 +196,16 @@ def write_summary(out, path):
       f"{rc9.median_width_ratio / vc9.median_width_ratio:.1f} times narrower than RF ranges ({rc.median_width_ratio:.2f}, "
       f"{rc9.median_width_ratio:.2f}) at similar coverage. Coverage is lower for type D ({dv.coverage:.1f}%, CI "
       f"{dv.coverage_lo:.1f} to {dv.coverage_hi:.1f}) and calibrating within type does not fix it ({dm.coverage:.1f}%).\n")
+    if T12 is not None:
+        a("Misses below and above each range, and widths (T12):\n")
+        a("| Method | Level | Covered of n | Missed below | Missed above | Median width ratio | Median width (hours) |")
+        a("|---|---|---|---|---|---|---|")
+        for _, r in T12.iterrows():
+            a(f"| {r.method} | {r.level}% | {int(r.covered_n)} of {int(r.n)} ({r.coverage:.1f}%) | {int(r.missed_below)} | "
+              f"{int(r.missed_above)} | {r.median_width_ratio:.2f} | {r.median_width_hours:,.0f} |")
+        a("\nRanges built on the estimate, whether centered on it or from the hybrid random forest, are about half as "
+          "wide in hours as size-based ranges. The hybrid range over-covers and has fewer misses above; the "
+          "vendor-centered range is narrower in hours and closer to the nominal level.\n")
     a("## Leakage Audit\n")
     real, ctrl = T8[T8.expected_identical], T8[~T8.expected_identical]
     a(f"For {T8.project.nunique()} test projects, every attribute unknown at the project's start (its own effort and "
@@ -155,8 +217,11 @@ def write_summary(out, path):
     a("- Tables: T0 data summary; T0b preprocessing; T1 and T1b vendor accuracy and tests (RQ1); T2, T2b, T2c, T3 "
       "time-ordered comparison, seed spread, hyperparameter sensitivity and tests (RQ2); T4 random CV versus "
       "time-ordered (RQ2); T5 sensitivity (RQ2); T6 overrun warning (RQ3); T7 and T7b prediction ranges (RQ4); "
-      "T8 leakage audit.")
-    a("- Per-project predictions: `preds/chrono_predictions.csv`, `preds/conformal_intervals.csv`.")
+      "T8 leakage audit; T6b overrun average precision and base rate (RQ3); T9 feature sets without estimated "
+      "duration; T10 random CV on the same 108 projects; T11 robust bootstrap intervals and margin check; T12 range "
+      "misses below and above (RQ4); T13 coverage by type and year.")
+    a("- Per-project predictions: `preds/chrono_predictions.csv`, `preds/conformal_intervals.csv`, "
+      "`preds/availability_predictions.csv`, `preds/ranges_new_sets.csv`.")
     a("- Figures: F1 vendor error by year and type; F2 absolute log error box plot; F3 conformal ranges; "
       "Fig1 study overview; Fig2 methodology.")
     open(path, "w").write("\n".join(L) + "\n")

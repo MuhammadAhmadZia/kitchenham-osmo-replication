@@ -6,6 +6,10 @@ not finished by then (their durations are only lengthened, so they stay unfinish
 overrun probability and prediction range for project i is then recomputed. If any of them changes, the
 pipeline was using future information. The result is written to T8_leakage_audit.csv.
 
+Covered outputs: every baseline and every learner on sets S, S+D and H, the revision's sets F, S, E and H0,
+overrun probabilities at 1.10, 1.25 and 1.50 times the estimate, and the endpoints of every range method
+(vendor split, Mondrian, bias-adjusted and in-sample; random-forest ranges on S+D, H, H0 and S) at 80% and 90%.
+
 Usage: python src/leakage_audit.py --data data/kitchenham.arff --out results
 """
 import argparse
@@ -17,6 +21,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kosmo as K  # noqa: E402
+import revision as R  # noqa: E402
 
 
 def corrupt(df, i, av_i, rng):
@@ -54,17 +59,33 @@ def outputs(df, i):
     for fs, cols in K.FEATS.items():
         for m in K.model_names():
             o[f"{m} [{fs}]"] = float(np.exp(K._fit_predict(X, y, tr, [i], cols, m, K.SEED)[0]))
+    # feature sets added in the revision (no estimated duration; with and without function points)
+    for fs, cols in R.AV_SETS.items():
+        for m in R.AV_MODELS:
+            if m in K.model_names():
+                o[f"{m} [{fs}]"] = float(np.exp(K._fit_predict(X, y, tr, [i], cols, m, K.SEED)[0]))
     Xo = X.copy(); Xo["lprod_est"] = np.log(df.FirstEst / df.AFP)
-    lab = (df.Effort > 1.25 * df.FirstEst).astype(int).values
-    pr = K.overrun_probs(df, Xo, av, [i], lab, K.FEATS["H"] + ["prod_gap"], n_jobs=1)
-    for k, v in pr.items():
-        o[f"overrun 1.25 {k}"] = float(v[0])
-    r = np.log(df.ratio.values[tr])
+    for thr in (1.10, 1.25, 1.50):  # every overrun threshold
+        lab = (df.Effort > thr * df.FirstEst).astype(int).values
+        pr = K.overrun_probs(df, Xo, av, [i], lab, K.FEATS["H"] + ["prod_gap"], n_jobs=1)
+        for k, v in pr.items():
+            o[f"overrun {thr:.2f} {k}"] = float(v[0])
+    # every range method, computed exactly as in step 5 and in revision.r4_ranges
+    r = np.log(df.ratio.values[tr]); tg = df.TypeG.values
+    order = tr[np.argsort(df.End.values[tr], kind="mergesort")]; half = len(order) // 2
+    lr = np.log(df.ratio.values); b_split = np.median(lr[order[:half]]); newer = lr[order[half:]]
+    same = r[tg[tr] == tg[i]]
+    rf = {name: K.rf_jab(X, y, tr, i, cols) for name, cols in (
+        ("RF size-based S+D", K.FEATS["S+D"]), ("RF hybrid H", K.FEATS["H"]),
+        ("RF hybrid H0", R.AV_SETS["H0 (hybrid, no duration)"]), ("RF size-based S", K.FEATS["S"]))}
     for alpha in (0.2, 0.1):
         o[f"vendor split conformal q {alpha}"] = K.conf_q(np.abs(r), alpha)
-        mu, res, _ = K.rf_jab(X, y, tr, i, K.FEATS["S+D"])
-        lo, hi = K.jab_interval(mu, res, alpha)
-        o[f"RF J+aB lo {alpha}"], o[f"RF J+aB hi {alpha}"] = lo, hi
+        o[f"vendor Mondrian q {alpha}"] = K.conf_q(np.abs(same), alpha) if len(same) >= 10 else K.conf_q(np.abs(r), alpha)
+        o[f"vendor bias-adjusted q {alpha}"] = K.conf_q(np.abs(newer - b_split), alpha) + b_split
+        b = np.median(r); o[f"vendor in-sample q {alpha}"] = K._q_insample(np.abs(r - b), alpha) + b
+        for name, (mu, res, _) in rf.items():
+            lo, hi = K.jab_interval(mu, res, alpha)
+            o[f"{name} J+aB lo {alpha}"], o[f"{name} J+aB hi {alpha}"] = lo, hi
     # negative control: a deliberately leaky model trained on all other projects, as random CV would do;
     # the audit must detect that this one changes
     others = np.setdiff1d(np.arange(len(df)), [i])
