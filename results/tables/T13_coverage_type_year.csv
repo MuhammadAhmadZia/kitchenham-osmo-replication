@@ -1,0 +1,25 @@
+method,Type,Year,n,covered_n,coverage
+"RF hybrid, jackknife+-after-bootstrap",D,1995,1,1,100.0
+"RF hybrid, jackknife+-after-bootstrap",D,1996,14,12,85.71428571428571
+"RF hybrid, jackknife+-after-bootstrap",D,1997,15,10,66.66666666666666
+"RF hybrid, jackknife+-after-bootstrap",D,1998,3,2,66.66666666666666
+"RF hybrid, jackknife+-after-bootstrap",Other,1995,4,4,100.0
+"RF hybrid, jackknife+-after-bootstrap",Other,1996,2,2,100.0
+"RF hybrid, jackknife+-after-bootstrap",Other,1997,6,5,83.33333333333334
+"RF hybrid, jackknife+-after-bootstrap",Other,1998,1,1,100.0
+"RF hybrid, jackknife+-after-bootstrap",P,1995,6,6,100.0
+"RF hybrid, jackknife+-after-bootstrap",P,1996,23,22,95.65217391304348
+"RF hybrid, jackknife+-after-bootstrap",P,1997,27,23,85.18518518518519
+"RF hybrid, jackknife+-after-bootstrap",P,1998,6,6,100.0
+"Vendor estimate, split conformal",D,1995,1,1,100.0
+"Vendor estimate, split conformal",D,1996,14,11,78.57142857142857
+"Vendor estimate, split conformal",D,1997,15,11,73.33333333333333
+"Vendor estimate, split conformal",D,1998,3,1,33.33333333333333
+"Vendor estimate, split conformal",Other,1995,4,3,75.0
+"Vendor estimate, split conformal",Other,1996,2,1,50.0
+"Vendor estimate, split conformal",Other,1997,6,5,83.33333333333334
+"Vendor estimate, split conformal",Other,1998,1,1,100.0
+"Vendor estimate, split conformal",P,1995,6,6,100.0
+"Vendor estimate, split conformal",P,1996,23,18,78.26086956521739
+"Vendor estimate, split conformal",P,1997,27,22,81.48148148148148
+"Vendor estimate, split conformal",P,1998,6,6,100.0
